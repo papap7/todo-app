@@ -58,6 +58,16 @@ export default function App() {
         }
     }
 
+    async function deleteTask(id) {
+        setError('');
+        try {
+            await api(`/api/tasks/${id}`, { method: 'DELETE' });
+            setTasks((prev) => prev.filter((t) => t.id !== id));
+        } catch (err) {
+            setError(err.message);
+        }
+    }
+
     return (
         <main className="mx-auto max-w-md p-6">
             <h1 className="mb-4 text-2xl font-bold">To-Do List</h1>
@@ -98,6 +108,12 @@ export default function App() {
                         <span className={`flex-1 ${task.is_done ? 'text-gray-400 line-through' : ''}`}>
                             {task.title}
                         </span>
+                        <button
+                            onClick={() => deleteTask(task.id)}
+                            className="text-sm text-red-600 hover:underline"
+                        >
+                            Delete
+                        </button>
                     </li>
                 ))}
             </ul>
