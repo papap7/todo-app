@@ -22,6 +22,8 @@ export default function App() {
     const [title, setTitle] = useState('');
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+    const [editingId, setEditingId] = useState(null);
+    const [editTitle, setEditTitle] = useState('');
 
     useEffect(() => {
         api('/api/tasks')
@@ -68,6 +70,31 @@ export default function App() {
         }
     }
 
+    function startEdit(task) {
+        setEditingId(task.id);
+        setEditTitle(task.title);
+    }
+
+    function cancelEdit() {
+        setEditingId(null);
+        setEditTitle('');
+    }
+
+    async function saveEdit(e) {
+        e.preventDefault();
+        setError('');
+        try {
+            const updated = await api(`/api/tasks/${editingId}`, {
+                method: 'PATCH',
+                body: JSON.stringify({ title: editTitle }),
+            });
+            setTasks((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
+            cancelEdit();
+        } catch (err) {
+            setError(err.message);
+        }
+    }
+
     return (
         <main className="mx-auto max-w-md p-6">
             <h1 className="mb-4 text-2xl font-bold">To-Do List</h1>
@@ -105,15 +132,50 @@ export default function App() {
                             checked={task.is_done}
                             onChange={() => toggleTask(task)}
                         />
-                        <span className={`flex-1 ${task.is_done ? 'text-gray-400 line-through' : ''}`}>
-                            {task.title}
-                        </span>
-                        <button
-                            onClick={() => deleteTask(task.id)}
-                            className="text-sm text-red-600 hover:underline"
-                        >
-                            Delete
-                        </button>
+                        {editingId === task.id ? (
+                            <form onSubmit={saveEdit} className="flex flex-1 gap-2">
+                                <input
+                                    value={editTitle}
+                                    onChange={(e) => setEditTitle(e.target.value)}
+                                    onKeyDown={(e) => e.key === 'Escape' && cancelEdit()}
+                                    maxLength={255}
+                                    autoFocus
+                                    className="flex-1 rounded border border-gray-300 px-2 py-1"
+                                />
+                                <button
+                                    type="submit"
+                                    disabled={!editTitle.trim()}
+                                    className="text-sm text-blue-600 hover:underline disabled:opacity-50"
+                                >
+                                    Save
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={cancelEdit}
+                                    className="text-sm text-gray-500 hover:underline"
+                                >
+                                    Cancel
+                                </button>
+                            </form>
+                        ) : (
+                            <>
+                                <span className={`flex-1 ${task.is_done ? 'text-gray-400 line-through' : ''}`}>
+                                    {task.title}
+                                </span>
+                                <button
+                                    onClick={() => startEdit(task)}
+                                    className="text-sm text-blue-600 hover:underline"
+                                >
+                                    Edit
+                                </button>
+                                <button
+                                    onClick={() => deleteTask(task.id)}
+                                    className="text-sm text-red-600 hover:underline"
+                                >
+                                    Delete
+                                </button>
+                            </>
+                        )}
                     </li>
                 ))}
             </ul>
