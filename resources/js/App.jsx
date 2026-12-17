@@ -45,6 +45,19 @@ export default function App() {
         }
     }
 
+    async function toggleTask(task) {
+        setError('');
+        try {
+            const updated = await api(`/api/tasks/${task.id}`, {
+                method: 'PATCH',
+                body: JSON.stringify({ is_done: !task.is_done }),
+            });
+            setTasks((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
+        } catch (err) {
+            setError(err.message);
+        }
+    }
+
     return (
         <main className="mx-auto max-w-md p-6">
             <h1 className="mb-4 text-2xl font-bold">To-Do List</h1>
@@ -76,8 +89,15 @@ export default function App() {
 
             <ul className="space-y-2">
                 {tasks.map((task) => (
-                    <li key={task.id} className="rounded bg-white px-3 py-2 shadow-sm">
-                        {task.title}
+                    <li key={task.id} className="flex items-center gap-3 rounded bg-white px-3 py-2 shadow-sm">
+                        <input
+                            type="checkbox"
+                            checked={task.is_done}
+                            onChange={() => toggleTask(task)}
+                        />
+                        <span className={`flex-1 ${task.is_done ? 'text-gray-400 line-through' : ''}`}>
+                            {task.title}
+                        </span>
                     </li>
                 ))}
             </ul>
