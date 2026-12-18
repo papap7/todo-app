@@ -1,58 +1,98 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# To-Do List
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A simple single-user to-do list. Add, edit, complete and delete tasks. Completed tasks stay in the list with a strikethrough.
 
-## About Laravel
+The React page does every create, read, update and delete through a JSON API at `/api/tasks`. Tasks are stored in MySQL. There is no login.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Tech stack
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- **Backend:** Laravel 13 (PHP 8.3+), Eloquent ORM
+- **Database:** MySQL
+- **Frontend:** React 19 with Vite and Tailwind CSS, mounted in a single Blade view
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Requirements
 
-## Learning Laravel
+- PHP 8.3 or newer and Composer
+- MySQL
+- Node.js and npm
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Setup
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+1. Clone the repository and install dependencies:
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+   ```bash
+   git clone https://github.com/papap7/todo-app.git
+   cd todo-app
+   composer install
+   npm install
+   ```
 
-## Agentic Development
+2. Create the environment file and app key:
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+   ```bash
+   cp .env.example .env
+   php artisan key:generate
+   ```
 
-```bash
-composer require laravel/boost --dev
+3. Create the MySQL database:
 
-php artisan boost:install
+   ```bash
+   mysql -u root -e "CREATE DATABASE todo_app"
+   ```
+
+   If your MySQL user or password is different, update `DB_USERNAME` and `DB_PASSWORD` in `.env`.
+
+4. Create the tables:
+
+   ```bash
+   php artisan migrate
+   ```
+
+5. Start the app (two terminals):
+
+   ```bash
+   php artisan serve
+   ```
+
+   ```bash
+   npm run dev
+   ```
+
+   Open http://localhost:8000.
+
+## API
+
+All endpoints accept and return JSON. Send `Accept: application/json`.
+
+| Method | Endpoint | Body | Response |
+|---|---|---|---|
+| GET | `/api/tasks` | | `200` list of tasks, newest first |
+| POST | `/api/tasks` | `{ "title": "Buy milk" }` | `201` the new task |
+| GET | `/api/tasks/{id}` | | `200` one task |
+| PATCH | `/api/tasks/{id}` | `{ "title": "..." }` and/or `{ "is_done": true }` | `200` the updated task |
+| DELETE | `/api/tasks/{id}` | | `204` no content |
+
+A missing or too long title returns `422` with the validation errors. An unknown id returns `404`.
+
+Example task:
+
+```json
+{
+  "id": 1,
+  "title": "Buy milk",
+  "is_done": false,
+  "created_at": "2026-12-17T05:49:36.000000Z",
+  "updated_at": "2026-12-17T05:49:36.000000Z"
+}
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+## Where the code is
 
-## Contributing
-
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+| File | What it does |
+|---|---|
+| `database/migrations/*_create_tasks_table.php` | `tasks` table: `id`, `title`, `is_done`, timestamps |
+| `app/Models/Task.php` | Eloquent model: fillable fields and the `is_done` boolean cast |
+| `routes/api.php` | `Route::apiResource('tasks', ...)` registers the API routes |
+| `app/Http/Controllers/Api/TaskController.php` | Validation and CRUD logic |
+| `routes/web.php` + `resources/views/app.blade.php` | Serves the page that mounts React |
+| `resources/js/App.jsx` | The React to-do list UI |
